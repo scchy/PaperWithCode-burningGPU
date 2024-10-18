@@ -43,7 +43,7 @@ class Encoder(nn.Module):
     
 
 class EncoderLayer(nn.Module):
-    def __init__(self, attention, d_model, d_ff=None, dropout=0.1, activation='relu'):
+    def __init__(self, attention, d_model, d_ff=None, dropout=0.1, activation='relu', diff_attn_flag=False):
         super(EncoderLayer, self).__init__()
         d_ff = d_ff or 4 * d_model 
         self.attention = attention
@@ -54,9 +54,13 @@ class EncoderLayer(nn.Module):
         self.dropout = nn.Dropout(dropout)
         self.activation = F.relu if activation == "relu" else F.gelu
         self.output_attention = attention.output_attention
-        
+        self.diff_attn_flag = diff_attn_flag
+
     def forward(self, x, attn_mask=None, tau=None, delta=None):
-        new_x, attn = self.attention(x, x, x, attn_mask=attn_mask, tau=tau, delta=delta)
+        if self.diff_attn_flag:
+            new_x, attn = self.attention(x, attn_mask=attn_mask, tau=tau, delta=delta)
+        else:
+            new_x, attn = self.attention(x, x, x, attn_mask=attn_mask, tau=tau, delta=delta)
         x = x + self.dropout(new_x)
         y = x = self.norm1(x)
         # Feed Forward
@@ -66,15 +70,16 @@ class EncoderLayer(nn.Module):
 
 
 class AttentionLayer(nn.Module):
-    def __init__(self, attention, d_model, n_heads):
+    def __init__(self, attention, d_model, n_heads, bias=True):
+        # https://github.com/thuml/Time-Series-Library/blob/main/models/iTransformer.py 用的是默认值 True
         super(AttentionLayer, self).__init__()
         d_keys = d_model // n_heads
         self.inner_attention = attention
         self.output_attention = attention.output_attention
-        self.query_proj = nn.Linear(d_model, d_keys * n_heads)
-        self.key_proj = nn.Linear(d_model, d_keys * n_heads)
-        self.value_proj = nn.Linear(d_model, d_keys * n_heads)
-        self.out_proj = nn.Linear(d_keys * n_heads, d_model)
+        self.query_proj = nn.Linear(d_model, d_keys * n_heads, bias=bias)
+        self.key_proj = nn.Linear(d_model, d_keys * n_heads, bias=bias)
+        self.value_proj = nn.Linear(d_model, d_keys * n_heads, bias=bias)
+        self.out_proj = nn.Linear(d_keys * n_heads, d_model, bias=bias)
         self.n_heads = n_heads 
     
     def forward(self, q, k, v, attn_mask, tau=None, delta=None):
@@ -88,6 +93,148 @@ class AttentionLayer(nn.Module):
         out, attn = self.inner_attention(Q, K, V, attn_mask, tau=tau, delta=delta)
         out = out.view(B, L, -1)
         return self.out_proj(out), attn 
+
+
+class RMSNorm(nn.Module):
+    def __init__(
+        self, 
+        dim: int, 
+        eps: float = 1e-6, 
+        elementwise_affine=True, 
+        memory_efficient=False
+    ):
+        super().__init__()
+        self.dim = dim
+        self.eps = eps
+        self.elementwise_affine = elementwise_affine
+        if self.elementwise_affine:
+            self.weight = nn.Parameter(torch.ones(dim))
+        else:
+            self.register_parameter('weight', None)
+
+    def _norm(self, x):
+        # x: [batch, n_head, seq_length, head_dim]
+        # rsqrt = 1 / sqrt(x)
+        # [batch, n_head, seq_length, head_dim] mean in head_dim
+        x_opt = x.pow(2).mean(-1, keepdim=True) + self.eps
+        return x * torch.rsqrt(x_opt)
+
+    def forward(self, x):
+        output = self._norm(x.float()).type_as(x)
+        if self.weight is not None:
+            output = output * self.weight
+        return output
+
+    def extra_repr(self) -> str:
+        return f'dim={self.dim}, eps={self.eps}, elementwise_affine={self.elementwise_affine}'
+
+
+class MultiheadDiffAttn(nn.Module):
+    def __init__(self, d_model, n_heads, mask_flag=True, max_positions=1024, layer_idx=0):
+        super(MultiheadDiffAttn, self).__init__()
+        self.n_embd = d_model
+        self.n_head = n_heads
+        self.mask_flag = mask_flag
+        self.head_dim = self.n_embd // self.n_head
+        self.layer_idx = layer_idx
+        self.scaling = torch.full([], math.sqrt(self.head_dim // 2))
+        self.max_positions = max_positions
+        self.output_attention = True
+
+        self.q_proj = nn.Linear(self.n_embd, self.n_embd, bias=False)
+        self.k_proj = nn.Linear(self.n_embd, self.n_embd, bias=False)
+        self.v_proj = nn.Linear(self.n_embd, self.n_embd, bias=False)
+        self.o_proj = nn.Linear(self.n_embd, self.n_embd, bias=False)
+
+        self.lambda_init = 0.8 - 0.6 * math.exp(-0.3 * self.layer_idx)
+        self.lambda_q1 = nn.Parameter(torch.zeros(self.head_dim // 2, dtype=torch.float32).normal_(mean=0, std=0.1))
+        self.lambda_k1 = nn.Parameter(torch.zeros(self.head_dim // 2, dtype=torch.float32).normal_(mean=0, std=0.1))
+        self.lambda_q2 = nn.Parameter(torch.zeros(self.head_dim // 2, dtype=torch.float32).normal_(mean=0, std=0.1))
+        self.lambda_k2 = nn.Parameter(torch.zeros(self.head_dim // 2, dtype=torch.float32).normal_(mean=0, std=0.1))
+        self.head_ln = RMSNorm(self.head_dim, eps=1e-5, elementwise_affine=False)
+
+        self.attn_dropout = lambda x: x # nn.Dropout(0.2)
+        self.resid_dropout =  lambda x: x # nn.Dropout(0.2)
+        
+    def _split_heads(self, tensor, n_head, attn_head_size):
+        """
+        Splits hidden_size dim into attn_head_size and n_head
+        """
+        new_shape = tensor.size()[:-1] + (n_head, attn_head_size)
+        tensor = tensor.view(new_shape)
+        return tensor.permute(0, 2, 1, 3)  # (batch, n_head, seq_length, head_features)
+
+    def _merge_heads(self, tensor, n_head, attn_head_size):
+        """
+        Merges attn_head_size dim and num_attn_heads dim into hidden_size
+        """
+        tensor = tensor.permute(0, 2, 1, 3).contiguous()
+        new_shape = tensor.size()[:-2] + (n_head * attn_head_size,)
+        return tensor.view(new_shape)
+    
+    def _casual_mask(self, attn_weights, max_positions=None):
+        if max_positions is None:
+            max_positions = self.max_positions
+        causal_mask = torch.tril(
+            torch.ones((max_positions, max_positions), dtype=torch.bool)
+        ).view(1, 1, max_positions, max_positions)
+        mask_value = torch.finfo(attn_weights.dtype).min
+        mask_value = torch.full([], mask_value, dtype=attn_weights.dtype).to( attn_weights.device)
+        # where mask
+        return torch.where(causal_mask, attn_weights.to(attn_weights.dtype), mask_value)
+    
+    def _diff_attn(self, attn_weights):
+        r""" 
+            DiffAttn(X) = softmax(\frac{Q_1K_1^T}{\sqrt{d}}) - \lambda softmax(\frac{Q_2K_2^T}{\sqrt{d}})
+            \lambda = e^{\lambda_{q_1}\lambda_{k_1}} - e^{\lambda_{q_2}\lambda_{k_2}} + \lambda_{init}
+        """
+        lambda_1 = torch.exp(torch.sum(self.lambda_q1 * self.lambda_k1, dim=-1).float())
+        lambda_2 = torch.exp(torch.sum(self.lambda_q2 * self.lambda_k2, dim=-1).float())
+        lambda_full = lambda_1 - lambda_2 + self.lambda_init
+        
+        b, _, _, l = attn_weights.size()
+        attn_weights = attn_weights.view(b, self.n_head, 2, l, l)
+        # -> [batch, n_head, seq_length, seq_length]
+        attn_weights = attn_weights[:, :, 0, ...] - lambda_full * attn_weights[:, :, 1, ...]
+        return self.attn_dropout(attn_weights)
+
+    def forward(self, x, attn_mask=None, tau=None, delta=None):
+        """
+        Q, K, V = XW^q, XW^k, XW^v
+        A_doubleHead = casual_mask( _split_heads(Q) _split_heads(K)^T )
+        A_doubleHead = softmax(A_doubleHead)
+        ★ A = A_doubleHead[:, :, 0, ...] - \lambda A_doubleHead[:, :, 1, ...]
+        O = AV
+        O = (1 - lambda_init)O 
+        O = _merge_heads(O)W^o
+        """
+        b, l, e = x.size()
+        Q = self.q_proj(x)
+        K = self.k_proj(x)
+        V = self.v_proj(x)  # [batch, seq_length, n_embd]
+        
+        # 1- split_head -> [batch, n_head * 2, seq_length, head_dim // 2]
+        Q = self._split_heads(Q, self.n_head * 2, self.head_dim // 2)
+        K = self._split_heads(K, self.n_head * 2, self.head_dim // 2)
+        V = self._split_heads(V, self.n_head, self.head_dim) # ->  [batch, n_head, seq_length, head_dim]
+        
+        # 2- casual_attention ->  [batch, n_head * 2, seq_length, seq_length]
+        A = torch.matmul(Q, K.transpose(-1, -2)) / self.scaling  
+        if self.mask_flag :
+            A = self._casual_mask(A)
+        A = F.softmax(A, dim=-1)
+
+        # 3- diff_attn: 
+        #   -> [batch, n_head, seq_length, head_dim]
+        A = self._diff_attn(A)
+
+        # 4- groupNorm => [A_i for i in range(h)] 
+        O = self.head_ln(torch.matmul(A, V))
+        O = O * (1.0 - self.lambda_init)
+        # 5- merge heads & proj -> [batch, seq_length, n_embd=n_head*head_dim]
+        O = self._merge_heads(O, self.n_head, self.head_dim)
+        O = self.o_proj(O)
+        return self.resid_dropout(O), A
 
 
 class FullAttention(nn.Module):

@@ -5,7 +5,7 @@
 import torch 
 from torch import nn
 from torch.nn import functional as F
-from itf_utils import Encoder, EncoderLayer, AttentionLayer, FullAttention, DataEmbedding_inverted
+from itf_utils import Encoder, EncoderLayer, AttentionLayer, FullAttention, DataEmbedding_inverted, MultiheadDiffAttn
 
 
 class iTransformer(nn.Module):
@@ -16,6 +16,7 @@ class iTransformer(nn.Module):
         self.pred_len = cfg.pred_len
         self.use_norm = cfg.use_norm
         self.output_attention = cfg.output_attention
+        self.diff_attn_flag = getattr(cfg, 'diff_attn_flag', False)
         # Embedding 
         self.enc_embedding = DataEmbedding_inverted(
             cfg.seq_len, cfg.d_model, 'fixed', 'h', cfg.dropout
@@ -25,15 +26,19 @@ class iTransformer(nn.Module):
         self.encoder = Encoder(
             [
                 EncoderLayer(
-                    AttentionLayer(
+                    MultiheadDiffAttn(
+                        cfg.d_model, cfg.n_heads, mask_flag=False, layer_idx=l+1
+                    ) if self.diff_attn_flag else AttentionLayer(
                         FullAttention(False, 5, attention_dropout=cfg.dropout, output_attention=cfg.output_attention),
                         cfg.d_model,
-                        cfg.n_heads
+                        cfg.n_heads,
+                        bias=getattr(cfg, "attention_bias", True) # paper 提供的code中是默认开启的
                     ),
                     cfg.d_model,
                     cfg.d_ff,
                     dropout=cfg.dropout,
-                    activation=cfg.activation
+                    activation=cfg.activation,
+                    diff_attn_flag=self.diff_attn_flag
                 ) for l in range(cfg.e_layers)
             ],
             norm_layer=nn.LayerNorm(cfg.d_model, cfg.n_heads)

@@ -1,5 +1,7 @@
 # TimesNet: TEMPORAL 2D-VARIATION MODELING FOR GENERAL TIME SERIES ANALYSIS
 
+中文 | [English](./README_EN.md)
+
 - Paper Link: [ICLR 2023](https://openreview.net/pdf?id=ju_Uqw384Oq)
 - GithubCode: [https://github.com/thuml/Time-Series-Library/blob/main/models/TimesNet.py](https://github.com/thuml/Time-Series-Library/blob/main/models/TimesNet.py)
 

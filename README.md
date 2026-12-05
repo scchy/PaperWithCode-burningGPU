@@ -1,5 +1,7 @@
 # PaperWithCode-burningGPU 🔥
 
+中文 | [English](./README_EN.md)
+
 [![GitHub stars](https://img.shields.io/github/stars/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/network/members)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -39,7 +41,7 @@
 | ✅ | 元学习 | [MAML: Model-Agnostic Meta-Learning for Fast Adaptation](https://arxiv.org/pdf/1703.03400.pdf) | [note & code](./MAML) |
 | 🚧 | 自监督 | [SSL @NeurIPS 2023 Workshop: PatchTST_PITS](https://sslneurips23.github.io/paper_pdfs/paper_29.pdf) | [note & code](./PatchTST_PITS) |
 | ✅ | 时序预测 | [iTransformer: Inverted Transformers for Time Series Forecasting](https://arxiv.org/pdf/2310.06625.pdf) | [note & code](./iTransformer) |
-| 🚧 | 序列建模 | [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/pdf/2312.00752.pdf) | [note & code](./Mamba) |
+| ✅ | 序列建模 | [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/pdf/2312.00752.pdf) | [note & code](./Mamba) |
 | ✅ | 频域预测 | [FreDF: Learning to Forecast in Frequency Domain](https://arxiv.org/pdf/2402.02399) | [note & code](./FreDF) · [iTF 示例](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | 注意力机制 | [Differential Transformer](https://arxiv.org/pdf/2410.05258) | [note & code](./DifferentialTransformer) · [iTF 示例](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | 持续学习 | [Loss of Plasticity in Deep Continual Learning](https://www.nature.com/articles/s41586-024-07711-7) | [note & code](./Loss_of_plasticity_in_deep_continual_learning) |
@@ -84,9 +86,9 @@ PaperWithCode-burningGPU/
 
 ## 🗺 Roadmap
 
-- [ ] Mamba 完整复现与笔记补全
+- [x] Mamba 完整复现与笔记补全
 - [ ] 为每篇复现补充一键运行的 demo 脚本与依赖说明
-- [ ] 英文版 README / notes，降低国际读者门槛
+- [x] 英文版 README，降低国际读者门槛
 - [ ] 持续跟踪序列建模与时序分析方向的新论文
 - [ ] CI：对核心模型跑 shape/equivalence smoke test
 

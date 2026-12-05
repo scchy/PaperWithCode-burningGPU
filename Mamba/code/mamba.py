@@ -30,28 +30,28 @@ config = Namespace(
 
 
 class S6(nn.Module):
-    def __init__(self, cfg):
+    def __init__(self, cfg, in_dim=None):
         super(S6, self).__init__()
         self.seq_len = cfg.seq_len
-        self.d_model = cfg.d_model 
+        self.in_dim = cfg.d_model if in_dim is None else in_dim
         self.state_size = cfg.state_size
-        self.fc1 = nn.Linear(self.d_model, self.d_model)
-        self.fc2 = nn.Linear(self.d_model, self.state_size)
-        self.fc3 = nn.Linear(self.d_model, self.state_size)
+        self.fc1 = nn.Linear(self.in_dim, self.in_dim)
+        self.fc2 = nn.Linear(self.in_dim, self.state_size)
+        self.fc3 = nn.Linear(self.in_dim, self.state_size)
 
         self.A = nn.Parameter(
-            F.normalize(torch.ones(self.d_model, self.state_size), p=2, dim=-1)
+            F.normalize(torch.ones(self.in_dim, self.state_size), p=2, dim=-1)
         )
         nn.init.xavier_uniform_(self.A)
         
         self.B = torch.zeros(cfg.batch_size , self.seq_len, self.state_size)
         self.C = torch.zeros(cfg.batch_size , self.seq_len, self.state_size)
         self.delta = torch.zeros(cfg.batch_size , self.seq_len, self.state_size)
-        self.dA = torch.zeros(self.state_size, self.seq_len, self.d_model, self.state_size)
-        self.dB = torch.zeros(self.state_size, self.seq_len, self.d_model, self.state_size)
-        # h [batch_size, seq_len, d_model, state_size]
-        self.h = torch.zeros(self.state_size, self.seq_len, self.d_model, self.state_size)
-        self.y = torch.zeros(self.state_size, self.seq_len, self.d_model)
+        self.dA = torch.zeros(self.state_size, self.seq_len, self.in_dim, self.state_size)
+        self.dB = torch.zeros(self.state_size, self.seq_len, self.in_dim, self.state_size)
+        # h [batch_size, seq_len, in_dim, state_size]
+        self.h = torch.zeros(self.state_size, self.seq_len, self.in_dim, self.state_size)
+        self.y = torch.zeros(self.state_size, self.seq_len, self.in_dim)
 
     def discretization(self):
         self.dB = torch.einsum('bld,bln->bldn', self.delta, self.B)
@@ -78,10 +78,10 @@ class S6(nn.Module):
             temp_buffer = h_new.detach().clone() if not self.h.requires_grad else h_new.clone()
             return self.y
 
-        h = torch.zeros(x.size(0), self.seq_len, self.d_model, self.state_size, device=x.device)
+        h = torch.zeros(x.size(0), self.seq_len, self.in_dim, self.state_size, device=x.device)
         y = torch.zeros_like(x)
         h =  torch.einsum('bldn,bldn->bldn', self.dA, h) + rearrange(x, "b l d -> b l d 1") * self.dB
-        # y [batch_size, seq_len, d_model]
+        # y [batch_size, seq_len, in_dim]
         y = torch.einsum('bln,bldn->bld', self.C, h)
         return y
 
@@ -97,7 +97,7 @@ class MambaBlock(nn.Module):
         self.out_proj.bias._no_weight_decay = True
         # Initialize bias to a small constant value
         nn.init.constant_(self.out_proj.bias, 1.0)
-        self.S6 = S6(cfg)
+        self.S6 = S6(cfg, in_dim=2 * cfg.d_model)
         # Add 1D convolution with kernel size 3
         self.conv = nn.Conv1d(cfg.seq_len, cfg.seq_len, kernel_size=3, padding=1)
         # Add linear layer for conv output
@@ -158,41 +158,13 @@ class RMSNorm(nn.Module):
 
 
 
-x = torch.rand(config.batch_size, config.seq_len, config.d_model)
-# Create the Mamba model
-mamba = Mamba(config)
-# rmsnorm
-norm = RMSNorm(config.d_model)
-x = norm(x)
-# Forward pass
-test_output = mamba(x)
 
-mamba.mamba_block1(x)
-print(f"test_output.shape = {test_output.shape}") 
-
-
- 
-x = mamba.mamba_block1.norm(x)
-x_proj = mamba.mamba_block1.inp_proj(x)
-# Add 1D convolution with kernel size 3
-x_conv = mamba.mamba_block1.conv(x_proj)
-x_conv_act = F.silu(x_conv)
-# Add linear layer for conv output
-x_conv_out = mamba.mamba_block1.conv_linear(x_conv_act)
-x_ssm = mamba.mamba_block1.S6(x_conv_out)
-x_conv_out.shape 
-B = mamba.mamba_block1.S6.fc2(x_conv_out)
-C = mamba.mamba_block1.S6.fc3(x)
-delta = F.softplus(mamba.mamba_block1.S6.fc1(x))
-mamba.mamba_block1.S6.discretization()
-
-
-
-
-
-x_act = F.silu(x_ssm)  # Swish activation can be implemented as x * sigmoid(x)
-
-# residual skip connection with nonlinearity introduced by multiplication
-x_residual = F.silu(mamba.mamba_block1.D(x))
-x_combined = x_act * x_residual
-x_out = mamba.mamba_block1.out_proj(x_combined)
+if __name__ == "__main__":
+    torch.manual_seed(42)
+    x = torch.rand(config.batch_size, config.seq_len, config.d_model)
+    mamba = Mamba(config)
+    norm = RMSNorm(config.d_model)
+    x = norm(x)
+    test_output = mamba(x)
+    print(f"input  shape = {tuple(x.shape)}")
+    print(f"output shape = {tuple(test_output.shape)}")

@@ -41,6 +41,7 @@
 | 🚧 | Self-supervised | [SSL @NeurIPS 2023 Workshop: PatchTST_PITS](https://sslneurips23.github.io/paper_pdfs/paper_29.pdf) | [note & code](./PatchTST_PITS) |
 | ✅ | Time series | [iTransformer: Inverted Transformers for Time Series Forecasting](https://arxiv.org/pdf/2310.06625.pdf) | [note & code](./iTransformer) |
 | ✅ | Sequence modeling | [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/pdf/2312.00752.pdf) | [note & code](./Mamba) |
+| ✅ | Sequence modeling | [Mamba-2: Transformers are SSMs (SSD)](https://arxiv.org/abs/2405.21060) | [note & code](./Mamba2) |
 | ✅ | Frequency domain | [FreDF: Learning to Forecast in Frequency Domain](https://arxiv.org/pdf/2402.02399) | [note & code](./FreDF) · [iTF example](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | Attention | [Differential Transformer](https://arxiv.org/pdf/2410.05258) | [note & code](./DifferentialTransformer) · [iTF example](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | Continual learning | [Loss of Plasticity in Deep Continual Learning](https://www.nature.com/articles/s41586-024-07711-7) | [note & code](./Loss_of_plasticity_in_deep_continual_learning) |
@@ -73,6 +74,7 @@ PaperWithCode-burningGPU/
 ├── PatchTST_PITS/                          # Self-supervised time series (NeurIPS'23 Workshop)
 ├── iTransformer/                           # iTransformer and variant examples
 ├── Mamba/                                  # Mamba (selective state space models)
+├── Mamba2/                                 # Mamba-2 (SSD, structured state space duality)
 ├── FreDF/                                  # Frequency-domain forecasting loss
 ├── DifferentialTransformer/                # Differential Attention
 ├── Loss_of_plasticity_in_deep_continual_learning/  # Continual Backpropagation (CBP)

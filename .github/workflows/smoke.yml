@@ -26,6 +26,10 @@ jobs:
           python Mamba/code/mamba.py
           echo "== Mamba (reference version)"
           python Mamba/code/mamba_simple.py
+          echo "== Mamba-2 SSD (recurrent/dual/chunked equivalence)"
+          python Mamba2/code/ssd.py
+          echo "== Mamba-2 block (chunked train vs step decode)"
+          python Mamba2/code/mamba2.py
           echo "== TTT"
           python TTT/ttt.py
           echo "== KAN"

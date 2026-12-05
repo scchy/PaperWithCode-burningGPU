@@ -43,6 +43,7 @@
 | 🚧 | 自监督 | [SSL @NeurIPS 2023 Workshop: PatchTST_PITS](https://sslneurips23.github.io/paper_pdfs/paper_29.pdf) | [note & code](./PatchTST_PITS) |
 | ✅ | 时序预测 | [iTransformer: Inverted Transformers for Time Series Forecasting](https://arxiv.org/pdf/2310.06625.pdf) | [note & code](./iTransformer) |
 | ✅ | 序列建模 | [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/pdf/2312.00752.pdf) | [note & code](./Mamba) |
+| ✅ | 序列建模 | [Mamba-2: Transformers are SSMs (SSD)](https://arxiv.org/abs/2405.21060) | [note & code](./Mamba2) |
 | ✅ | 频域预测 | [FreDF: Learning to Forecast in Frequency Domain](https://arxiv.org/pdf/2402.02399) | [note & code](./FreDF) · [iTF 示例](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | 注意力机制 | [Differential Transformer](https://arxiv.org/pdf/2410.05258) | [note & code](./DifferentialTransformer) · [iTF 示例](./iTransformer/iTransformer_prime.ipynb) |
 | ✅ | 持续学习 | [Loss of Plasticity in Deep Continual Learning](https://www.nature.com/articles/s41586-024-07711-7) | [note & code](./Loss_of_plasticity_in_deep_continual_learning) |
@@ -75,6 +76,7 @@ PaperWithCode-burningGPU/
 ├── PatchTST_PITS/                          # 自监督时序（NeurIPS'23 Workshop）
 ├── iTransformer/                           # iTransformer 及其变体示例
 ├── Mamba/                                  # Mamba（选择性状态空间模型）
+├── Mamba2/                                 # Mamba-2（SSD，结构化状态空间对偶）
 ├── FreDF/                                  # 频域预测损失
 ├── DifferentialTransformer/                # Differential Attention
 ├── Loss_of_plasticity_in_deep_continual_learning/  # CBP 持续反向传播

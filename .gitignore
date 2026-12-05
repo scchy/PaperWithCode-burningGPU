@@ -1,5 +1,5 @@
 iTransformer/models_pt
-*/__pycache__
+__pycache__/
 myPP/putong2putong/*.m4a
 TimesNet/checkpoints/
 .ipynb_checkpoints/

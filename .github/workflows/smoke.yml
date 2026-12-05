@@ -1,0 +1,65 @@
+name: smoke-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  demo-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run single-file demos
+        run: |
+          set -e
+          echo "== Mamba (teaching version)"
+          python Mamba/code/mamba.py
+          echo "== Mamba (reference version)"
+          python Mamba/code/mamba_simple.py
+          echo "== TTT"
+          python TTT/ttt.py
+          echo "== KAN"
+          python KAN/kan.py
+          echo "== FreDF loss"
+          python FreDF/freDF_loss.py
+          echo "== Differential Attention"
+          python DifferentialTransformer/diffAttention.py
+          echo "== Continual Backpropagation (CBP)"
+          python Loss_of_plasticity_in_deep_continual_learning/cbp.py
+
+      - name: Mamba train/inference equivalence
+        run: |
+          python - <<'EOF'
+          import sys, torch
+          from argparse import Namespace
+          sys.path.insert(0, "Mamba/code")
+          from mamba_simple import Mamba
+          torch.manual_seed(0)
+          m = Mamba(d_model=64)
+          x = torch.randn(2, 16, 64)
+          full = m(x)
+          m.layer_idx = 0
+          cs, ss = m.allocate_inference_cache(2, 16)
+          outs = []
+          for t in range(16):
+              o, cs, ss = m.step(x[:, t:t+1], cs, ss)
+              outs.append(o)
+          step_out = torch.cat(outs, dim=1)
+          diff = (full - step_out).abs().max().item()
+          print(f"max diff: {diff}")
+          assert diff < 1e-5, "train/inference mismatch"
+          EOF
+
+      - name: DFF (decision-focused fine-tuning)
+        run: |
+          cd DFF && python DFF.py

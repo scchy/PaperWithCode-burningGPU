@@ -5,6 +5,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/network/members)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![smoke-test](https://github.com/scchy/PaperWithCode-burningGPU/actions/workflows/smoke.yml/badge.svg)](https://github.com/scchy/PaperWithCode-burningGPU/actions/workflows/smoke.yml)
 [![Python](https://img.shields.io/badge/python-3.8%2B-brightgreen)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
 
@@ -55,10 +56,11 @@
 ```bash
 git clone https://github.com/scchy/PaperWithCode-burningGPU.git
 cd PaperWithCode-burningGPU
-pip install torch numpy matplotlib   # most reproductions only need PyTorch + common scientific libs
+pip install -r requirements.txt   # torch / einops / transformers / cvxpy etc.
 ```
 
 Then pick a paper directory and follow its README — most examples are single `*.py` or `*.ipynb` files.
+All single-file demos are covered by a CI smoke test (see [smoke.yml](./.github/workflows/smoke.yml)), so they are guaranteed to run.
 
 ## 📂 Project Structure
 
@@ -85,11 +87,11 @@ PaperWithCode-burningGPU/
 ## 🗺 Roadmap
 
 - [x] Complete the Mamba reproduction and notes
-- [ ] Add one-click demo scripts and dependency lists for each reproduction
+- [x] Dependency list for single-file demos (`requirements.txt`)
 - [x] English README
 - [ ] English notes for each paper
 - [ ] Keep tracking new papers on sequence modeling and time-series analysis
-- [ ] CI: shape/equivalence smoke tests for the core models
+- [x] CI smoke test for core demos (including Mamba train/inference equivalence)
 
 ## 🤝 Contributing
 

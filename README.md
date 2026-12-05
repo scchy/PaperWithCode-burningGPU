@@ -5,6 +5,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/scchy/PaperWithCode-burningGPU?style=social)](https://github.com/scchy/PaperWithCode-burningGPU/network/members)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![smoke-test](https://github.com/scchy/PaperWithCode-burningGPU/actions/workflows/smoke.yml/badge.svg)](https://github.com/scchy/PaperWithCode-burningGPU/actions/workflows/smoke.yml)
 [![Python](https://img.shields.io/badge/python-3.8%2B-brightgreen)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
 
@@ -57,10 +58,11 @@
 ```bash
 git clone https://github.com/scchy/PaperWithCode-burningGPU.git
 cd PaperWithCode-burningGPU
-pip install torch numpy matplotlib   # 大多数复现仅需 PyTorch + 常用科学计算库
+pip install -r requirements.txt   # torch / einops / transformers / cvxpy 等
 ```
 
 然后进入感兴趣的论文目录，按各自 README 运行示例（多数为单文件 `*.py` 或 `*.ipynb`）。
+所有单文件 demo 都已纳入 CI smoke test（见 [smoke.yml](./.github/workflows/smoke.yml)），保证随时可跑。
 
 ## 📂 项目结构
 
@@ -87,10 +89,10 @@ PaperWithCode-burningGPU/
 ## 🗺 Roadmap
 
 - [x] Mamba 完整复现与笔记补全
-- [ ] 为每篇复现补充一键运行的 demo 脚本与依赖说明
+- [x] 为单文件 demo 补充依赖清单（`requirements.txt`）
 - [x] 英文版 README，降低国际读者门槛
 - [ ] 持续跟踪序列建模与时序分析方向的新论文
-- [ ] CI：对核心模型跑 shape/equivalence smoke test
+- [x] CI：对核心 demo 跑 smoke test（含 Mamba 训练/推理等价性断言）
 
 ## 🤝 如何贡献
 

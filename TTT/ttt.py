@@ -22,9 +22,14 @@ from transformers.modeling_outputs import (
 
 from transformers.modeling_utils import PreTrainedModel
 from transformers.utils import ModelOutput, logging
-from transformers.utils.import_utils import is_causal_conv1d_available
 
-if is_causal_conv1d_available():
+try:
+    from transformers.utils.import_utils import is_causal_conv1d_available
+    _causal_conv1d_available = is_causal_conv1d_available()
+except ImportError:
+    _causal_conv1d_available = False
+
+if _causal_conv1d_available:
     from causal_conv1d import causal_conv1d_fn, causal_conv1d_update
 else:
     causal_conv1d_update, causal_conv1d_fn = None, None

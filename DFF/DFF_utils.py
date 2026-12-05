@@ -3,8 +3,12 @@ import numpy  as np
 import cvxpy as cp
 import torch 
 from torch import nn 
-import gurobipy as gp 
-from gurobipy import GRB  
+
+try:
+    import gurobipy as gp
+    from gurobipy import GRB
+except ImportError:
+    gp = None  # ShortestPathSolverGRB 需要 Gurobi 许可证，未安装时跳过
 
 
 

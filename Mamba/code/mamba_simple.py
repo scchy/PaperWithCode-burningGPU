@@ -178,7 +178,7 @@ class Mamba(nn.Module):
         device = self.out_proj.weight.device
         conv_dtype = self.conv1d.weight.dtype if dtype is None else dtype
         conv_state = torch.zeros(
-            batch_size, self.d_model, self.d_conv, device=device, dtype=conv_dtype
+            batch_size, self.d_inner, self.d_conv, device=device, dtype=conv_dtype
         )
         ssm_dtype = self.A_log.dtype if dtype is None else dtype
         ssm_state = torch.zeros(

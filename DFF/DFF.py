@@ -3,7 +3,7 @@
 # ===========================================================================================
 
 
-from .DFF_utils import CreateShortestPathConstraints, ShortestPathSolver
+from DFF_utils import CreateShortestPathConstraints, ShortestPathSolver, SPOLoss, SPOplusLoss, biasCorrectionLayer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error

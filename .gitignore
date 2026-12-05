@@ -5,3 +5,4 @@ TimesNet/checkpoints/
 .ipynb_checkpoints/
 .DS_Store
 *.log
+DFF/res.csv
